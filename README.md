@@ -14,6 +14,21 @@ python3 -m frontier_guard scan examples/suspicious-mcp.json
 python3 -m frontier_guard scan examples/suspicious-mcp.json --format sarif > findings.sarif
 ```
 
+Run the same engine as a small HTTP service inside a disposable VM:
+
+```bash
+python3 -m frontier_guard serve --port 8080
+curl http://127.0.0.1:8080/health
+curl -H 'Content-Type: application/json' \
+  -d @examples/suspicious-mcp.json \
+  http://127.0.0.1:8080/scan
+```
+
+The Virtax deployment keeps the service isolated from the host. The API accepts
+one JSON tool manifest per request and returns machine-readable findings; send
+`Accept: application/sarif+json` for SARIF output or `Accept: text/plain` for the
+human report.
+
 The scanner is offline and has no network calls. It accepts a single JSON file
 or a directory containing JSON manifests.
 
