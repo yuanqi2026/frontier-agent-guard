@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import List
 
 from .formatters import human, json_output, sarif
+from .mcp_stdio import serve_stdio
 from .model import Finding
 from .rules import scan_manifest
 from .server import serve
@@ -25,10 +26,14 @@ def main(argv=None) -> int:
     server = sub.add_parser("serve", help="serve the scanner as an HTTP API")
     server.add_argument("--host", default="0.0.0.0")
     server.add_argument("--port", type=int, default=8080)
+    sub.add_parser("mcp", help="run the scanner as an MCP stdio server")
     args = parser.parse_args(argv)
 
     if args.command == "serve":
         serve(args.host, args.port)
+        return 0
+    if args.command == "mcp":
+        serve_stdio()
         return 0
 
     findings: List[Finding] = []
@@ -51,4 +56,3 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
