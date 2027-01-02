@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RFQ Quote Kit Demo</title>
+  <style>
+    :root { --bg:#10161c; --panel:#17222a; --line:#344754; --text:#edf5f7; --muted:#a6b7bf; --blue:#65b7ff; --green:#74dfb6; --red:#ff9a8a; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    main { max-width:1120px; margin:auto; padding:36px 20px 64px; }
+    header { margin-bottom:22px; }
+    h1 { margin:5px 0 8px; font-size:clamp(30px,5vw,48px); line-height:1.08; }
+    h2 { margin:0 0 12px; font-size:18px; }
+    p { color:var(--muted); }
+    .eyebrow { color:var(--green); font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    .grid { display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); gap:16px; }
+    section { background:var(--panel); border:1px solid var(--line); border-radius:7px; padding:18px; }
+    textarea { width:100%; min-height:420px; resize:vertical; border:1px solid var(--line); border-radius:6px; padding:12px; background:#0b1116; color:var(--text); font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; }
+    button { border:0; border-radius:6px; padding:10px 14px; background:#2878d6; color:#fff; font-weight:700; cursor:pointer; margin-top:10px; }
+    .output { white-space:pre-wrap; background:#0b1116; border:1px solid var(--line); border-radius:6px; padding:14px; min-height:420px; color:#d9e8ee; }
+    .error { color:var(--red); }
+    .hint { font-size:13px; }
+    @media (max-width:800px) { .grid { grid-template-columns:1fr; } textarea,.output { min-height:300px; } }
+  </style>
+</head>
+<body>
+<main>
+  <header><div class="eyebrow">RFQ Quote Kit</div><h1>询盘转报价演示</h1><p>在浏览器本地生成英文报价草稿、中文内部摘要和缺失字段清单。不会上传输入内容。</p></header>
+  <div class="grid">
+    <section>
+      <h2>询盘 JSON</h2>
+      <textarea id="input" spellcheck="false"></textarea>
+      <button id="generate">生成报价草稿</button>
+      <p class="hint">建议先删除客户姓名、电话和地址中的敏感信息。</p>
+    </section>
+    <section>
+      <h2>输出</h2>
+      <div id="output" class="output">点击“生成报价草稿”。</div>
+    </section>
+  </div>
+</main>
+<script>
+const sample={buyer_name:"Morgan",product:"Stainless steel travel mug, 500 ml, logo printed",quantity:1000,unit_price:4.8,currency:"USD",lead_time_days:18,destination:"Long Beach, USA",incoterm:"FOB Shanghai Incoterms 2020",payment_terms:"30% deposit, 70% before shipment",validity_days:15};
+const required={product:"产品名称和规格",quantity:"数量",unit_price:"单价或计价基础",currency:"币种",lead_time_days:"生产周期",destination:"目的地",incoterm:"贸易术语和指定地点",payment_terms:"付款条件",validity_days:"报价有效期"};
+function money(value,currency){return `${currency} ${Number(value||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`;}
+function generate(){
+  const output=document.querySelector('#output'); let rfq;
+  try{rfq=JSON.parse(document.querySelector('#input').value);}catch(error){output.innerHTML='<span class="error">JSON 格式错误，请修正后重试。</span>';return;}
+  const qty=Number(rfq.quantity||0), unit=Number(rfq.unit_price||0), currency=rfq.currency||'USD', total=qty*unit;
+  const missing=Object.entries(required).filter(([key])=>rfq[key]===undefined||rfq[key]===null||rfq[key]===''||rfq[key]===0).map(([,label])=>label);
+  const english=`Subject: Quotation for ${rfq.product||'the requested product'}\n\nDear ${rfq.buyer_name||'Buyer'},\n\nThank you for your inquiry. We can quote the following preliminary offer:\n\n- Product: ${rfq.product||'TBD'}\n- Quantity: ${qty.toLocaleString()}\n- Unit price: ${money(unit,currency)}\n- Estimated goods total: ${money(total,currency)}\n- Production lead time: ${rfq.lead_time_days||'TBD'} days after confirmation of specifications and payment\n- Delivery term: ${rfq.incoterm||'TBD'}, ${rfq.destination||'TBD'}\n- Payment terms: ${rfq.payment_terms||'TBD'}\n- Quote validity: ${rfq.validity_days||'TBD'} days\n\nFreight, insurance, duties, taxes and customization are excluded unless explicitly stated above. Please confirm the destination, specification and shipping term before we issue the final commercial quotation.\n\nBest regards,\nYuan Qi`;
+  const chinese=`询盘内部摘要\n\n产品：${rfq.product||'待确认'}\n数量：${qty.toLocaleString()}\n单价：${money(unit,currency)}\n货值小计：${money(total,currency)}\n生产周期：确认规格及付款后约 ${rfq.lead_time_days||'待确认'} 天\n贸易术语：${rfq.incoterm||'待确认'}，指定地点：${rfq.destination||'待确认'}\n付款条件：${rfq.payment_terms||'待确认'}\n报价有效期：${rfq.validity_days||'待确认'} 天\n\n报价前请核实：${missing.length?missing.join('；'):'关键字段已齐全，但仍需人工核对运费、税费和最终规格'}。`;
+  output.textContent=`英文报价\n\n${english}\n\n------------------------------\n\n中文内部摘要\n\n${chinese}`;
+}
+document.querySelector('#input').value=JSON.stringify(sample,null,2); document.querySelector('#generate').addEventListener('click',generate); generate();
+</script>
+</body>
+</html>
