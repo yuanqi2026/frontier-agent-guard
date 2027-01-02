@@ -25,6 +25,12 @@ curl http://127.0.0.1:8080/health
 curl -H 'Content-Type: application/json' -d @examples/suspicious-mcp.json http://127.0.0.1:8080/scan
 ```
 
+Expose the scanner as an MCP stdio server:
+
+```bash
+python3 -m frontier_guard mcp
+```
+
 The scanner is offline and has no network calls. It accepts a single JSON file or a directory containing JSON manifests.
 
 ## What it checks
